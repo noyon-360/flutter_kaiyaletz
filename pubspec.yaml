@@ -49,6 +49,7 @@ flutter:
   assets:
     - assets/img/
     - assets/icons/
+    - shorebird.yaml
 
   fonts:
     # Headings / titles
