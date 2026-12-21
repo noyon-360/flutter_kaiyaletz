@@ -5,6 +5,7 @@ import 'job_create_response_model.dart';
 
 part 'single_job_reponse_model.g.dart';
 
+
 /// Accepts null / [] / a list of line-item objects. Anything that isn't an
 /// object is skipped instead of throwing.
 List<SelectedProductModel> _productsFromJson(Object? json) => [
@@ -41,7 +42,7 @@ class SelectedProductModel {
 }
 
 /// Shape of the `data` object for `GET /jobs/:id`.
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class SingleJobResponseModel {
   @JsonKey(name: '_id', required: true, disallowNullValue: true)
   final String id;
@@ -49,8 +50,10 @@ class SingleJobResponseModel {
   @JsonKey(required: true, disallowNullValue: true)
   final String jobRef;
 
+  @JsonKey(fromJson: refId)
   final String? ownerId;
 
+  @JsonKey(fromJson: refId)
   final String? assignedTo;
 
   @JsonKey(required: true, disallowNullValue: true)

@@ -10,7 +10,6 @@ SignupResponseModel _$SignupResponseModelFromJson(Map<String, dynamic> json) =>
     $checkedCreate('SignupResponseModel', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['email'],
         requiredKeys: const ['email'],
         disallowNullValues: const ['email'],
       );

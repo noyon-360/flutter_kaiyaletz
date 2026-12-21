@@ -10,22 +10,6 @@ UserModel _$UserModelFromJson(Map<String, dynamic> json) =>
     $checkedCreate('UserModel', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const [
-          '_id',
-          'public_id',
-          'firstName',
-          'lastName',
-          'email',
-          'phoneNumber',
-          'address',
-          'profileImage',
-          'role',
-          'ownerId',
-          'isEmailVerified',
-          'notifications',
-          'accessToken',
-          'refreshToken',
-        ],
         requiredKeys: const [
           '_id',
           'email',
@@ -99,7 +83,6 @@ ProfileImage _$ProfileImageFromJson(Map<String, dynamic> json) =>
     $checkedCreate('ProfileImage', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['public_id', 'url'],
         requiredKeys: const ['public_id', 'url'],
         disallowNullValues: const ['public_id', 'url'],
       );
@@ -117,7 +100,6 @@ Notifications _$NotificationsFromJson(Map<String, dynamic> json) =>
     $checkedCreate('Notifications', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['push', 'loan', 'transaction', 'fund', 'support'],
         requiredKeys: const ['push', 'loan', 'transaction', 'fund', 'support'],
         disallowNullValues: const [
           'push',

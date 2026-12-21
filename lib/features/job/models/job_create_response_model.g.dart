@@ -11,30 +11,6 @@ JobModel _$JobModelFromJson(
 ) => $checkedCreate('JobModel', json, ($checkedConvert) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      '_id',
-      'jobRef',
-      'ownerId',
-      'assignedTo',
-      'date',
-      'customerName',
-      'propertyAddress',
-      'phoneNumber',
-      'emailAddress',
-      'notes',
-      'status',
-      'currentStep',
-      'roomCapture',
-      'measurements',
-      'selectedProducts',
-      'aiLayout',
-      'design',
-      'estimate',
-      'proposal',
-      'createdAt',
-      'updatedAt',
-      '__v',
-    ],
     requiredKeys: const [
       '_id',
       'jobRef',
@@ -63,8 +39,8 @@ JobModel _$JobModelFromJson(
   final val = JobModel(
     id: $checkedConvert('_id', (v) => v as String),
     jobRef: $checkedConvert('jobRef', (v) => v as String),
-    ownerId: $checkedConvert('ownerId', (v) => v as String?),
-    assignedTo: $checkedConvert('assignedTo', (v) => v as String?),
+    ownerId: $checkedConvert('ownerId', (v) => refId(v)),
+    assignedTo: $checkedConvert('assignedTo', (v) => refId(v)),
     date: $checkedConvert('date', (v) => DateTime.parse(v as String)),
     customerName: $checkedConvert('customerName', (v) => v as String),
     propertyAddress: $checkedConvert('propertyAddress', (v) => v as String),
@@ -139,7 +115,6 @@ Map<String, dynamic> _$JobModelToJson(JobModel instance) => <String, dynamic>{
 
 RoomCapture _$RoomCaptureFromJson(Map<String, dynamic> json) =>
     $checkedCreate('RoomCapture', json, ($checkedConvert) {
-      $checkKeys(json, allowedKeys: const ['method', 'capturedAt']);
       final val = RoomCapture(
         method: $checkedConvert('method', (v) => v as String?),
         capturedAt: $checkedConvert(
@@ -158,7 +133,6 @@ Map<String, dynamic> _$RoomCaptureToJson(RoomCapture instance) =>
 
 Measurements _$MeasurementsFromJson(Map<String, dynamic> json) =>
     $checkedCreate('Measurements', json, ($checkedConvert) {
-      $checkKeys(json, allowedKeys: const ['width', 'depth', 'height', 'room']);
       final val = Measurements(
         width: $checkedConvert('width', (v) => (v as num?)?.toDouble()),
         depth: $checkedConvert('depth', (v) => (v as num?)?.toDouble()),
@@ -182,10 +156,6 @@ Map<String, dynamic> _$MeasurementsToJson(Measurements instance) =>
 
 AiLayout _$AiLayoutFromJson(Map<String, dynamic> json) =>
     $checkedCreate('AiLayout', json, ($checkedConvert) {
-      $checkKeys(
-        json,
-        allowedKeys: const ['status', 'generatedAt', 'layoutData'],
-      );
       final val = AiLayout(
         status: $checkedConvert('status', (v) => v as String?),
         generatedAt: $checkedConvert(
@@ -207,7 +177,6 @@ JobDesign _$JobDesignFromJson(Map<String, dynamic> json) =>
     $checkedCreate('JobDesign', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['layoutImage', 'layoutName', 'layout'],
         requiredKeys: const ['layoutImage', 'layoutName'],
         disallowNullValues: const ['layoutImage', 'layoutName'],
       );
@@ -232,7 +201,6 @@ LayoutImage _$LayoutImageFromJson(Map<String, dynamic> json) =>
     $checkedCreate('LayoutImage', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['public_id', 'url'],
         requiredKeys: const ['public_id', 'url'],
         disallowNullValues: const ['public_id', 'url'],
       );
@@ -250,14 +218,6 @@ Estimate _$EstimateFromJson(Map<String, dynamic> json) =>
     $checkedCreate('Estimate', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const [
-          'subTotal',
-          'installationCharge',
-          'deliveryCharge',
-          'taxRate',
-          'taxAmount',
-          'total',
-        ],
         requiredKeys: const [
           'subTotal',
           'installationCharge',
@@ -305,7 +265,6 @@ Proposal _$ProposalFromJson(Map<String, dynamic> json) =>
     $checkedCreate('Proposal', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['generatedAt', 'pdfUrl', 'terms', 'pdfPublicId'],
         requiredKeys: const ['pdfUrl', 'terms'],
         disallowNullValues: const ['pdfUrl', 'terms'],
       );

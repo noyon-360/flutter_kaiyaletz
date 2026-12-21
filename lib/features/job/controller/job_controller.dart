@@ -472,14 +472,14 @@ class JobController extends Notifier<JobState> {
   /// Design step: swaps cabinet [index] for catalog product [productId].
   /// The backend keeps its place when it fits, updates the job's products
   /// (so the estimate follows) and returns the new layout.
-  Future<bool> replaceItem(int index, String productId) async {
+  Future<int?> replaceItem(int index, String productId) async {
     final jobId = state.singleJob?.id;
     final layout = state.layout;
     final room = state.roomDraft;
-    if (jobId == null || layout == null || room == null) return false;
+    if (jobId == null || layout == null || room == null) return null;
     if (layout.invalidItems(room).isNotEmpty) {
       AppSnackbar.warning('Fix the cabinets marked in red first');
-      return false;
+      return null;
     }
     final result = await ref
         .read(jobRepo)
@@ -492,13 +492,13 @@ class JobController extends Notifier<JobState> {
     return result.fold(
       (f) {
         AppSnackbar.error(f.message);
-        return false;
+        return null;
       },
       (s) {
         final next = JobLayout.tryParse(s.data['layout']);
         if (next == null) {
           AppSnackbar.error('Could not read the layout');
-          return false;
+          return null;
         }
         final qty = <String, int>{
           for (final p in (s.data['selectedProducts'] as List? ?? const []))
@@ -508,7 +508,16 @@ class JobController extends Notifier<JobState> {
                   .toInt(),
         };
         state = state.copyWith(layout: next, selectedQty: qty, savedQty: qty);
-        return true;
+        // The server sorts cabinets by position; follow the new one.
+        final sent = s.data['index'];
+        if (sent is num && sent >= 0 && sent < next.items.length) {
+          return sent.toInt();
+        }
+        final wallId = layout.items[index].wallId;
+        final found = next.items.indexWhere(
+          (i) => i.productId == productId && i.wallId == wallId,
+        );
+        return found >= 0 ? found : index;
       },
     );
   }

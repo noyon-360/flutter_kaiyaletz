@@ -844,10 +844,13 @@ class _DesignStepState extends ConsumerState<DesignStep> {
     );
     if (picked == null || !mounted) return;
     setState(() => _replacing = true);
-    final ok = await _job.replaceItem(_selected!, picked.id);
+    final at = await _job.replaceItem(_selected!, picked.id);
     if (!mounted) return;
-    setState(() => _replacing = false);
-    if (ok) AppSnackbar.success('Replaced with ${picked.sku}');
+    setState(() {
+      _replacing = false;
+      if (at != null) _selected = at;
+    });
+    if (at != null) AppSnackbar.success('Replaced with ${picked.sku}');
   }
 
   @override

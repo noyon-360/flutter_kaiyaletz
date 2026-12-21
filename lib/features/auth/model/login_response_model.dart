@@ -3,7 +3,7 @@ import 'package:json_annotation/json_annotation.dart';
 part 'login_response_model.g.dart';
 
 /// Authenticated user and tokens in the login response's `data` object.
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class UserModel {
   @JsonKey(name: '_id', required: true, disallowNullValue: true)
   final String id;
@@ -74,7 +74,7 @@ class UserModel {
   Map<String, dynamic> toJson() => _$UserModelToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class ProfileImage {
   @JsonKey(name: 'public_id', required: true, disallowNullValue: true)
   final String publicId;
@@ -90,7 +90,7 @@ class ProfileImage {
   Map<String, dynamic> toJson() => _$ProfileImageToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class Notifications {
   @JsonKey(required: true, disallowNullValue: true)
   final bool push;

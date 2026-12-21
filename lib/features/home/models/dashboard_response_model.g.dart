@@ -11,16 +11,6 @@ DashboardResponseModel _$DashboardResponseModelFromJson(
 ) => $checkedCreate('DashboardResponseModel', json, ($checkedConvert) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'totalJobs',
-      'activeJobs',
-      'completedJobs',
-      'proposalSentJobs',
-      'totalStaff',
-      'totalCatalog',
-      'thisMonthRevenue',
-      'recentJobs',
-    ],
     requiredKeys: const [
       'totalJobs',
       'activeJobs',
@@ -80,17 +70,6 @@ DashboardRecentJob _$DashboardRecentJobFromJson(Map<String, dynamic> json) =>
     $checkedCreate('DashboardRecentJob', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const [
-          '_id',
-          'jobRef',
-          'customerName',
-          'propertyAddress',
-          'status',
-          'currentStep',
-          'assignedTo',
-          'date',
-          'createdAt',
-        ],
         requiredKeys: const [
           '_id',
           'jobRef',

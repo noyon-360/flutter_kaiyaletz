@@ -4,7 +4,7 @@ part 'dashboard_response_model.g.dart';
 
 /// Response for `GET /jobs/dashboard`, backing the home screen's stat tiles
 /// and recent jobs list.
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class DashboardResponseModel {
   @JsonKey(required: true, disallowNullValue: true)
   final int totalJobs;
@@ -47,7 +47,7 @@ class DashboardResponseModel {
   Map<String, dynamic> toJson() => _$DashboardResponseModelToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class DashboardRecentJob {
   @JsonKey(name: '_id', required: true, disallowNullValue: true)
   final String id;

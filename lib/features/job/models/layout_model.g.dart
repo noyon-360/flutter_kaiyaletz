@@ -12,7 +12,6 @@ JobLayout _$JobLayoutFromJson(Map<String, dynamic> json) => $checkedCreate(
   ($checkedConvert) {
     $checkKeys(
       json,
-      allowedKeys: const ['engine', 'items', 'fillers', 'warnings', 'checks'],
       requiredKeys: const ['engine', 'items'],
       disallowNullValues: const ['engine', 'items'],
     );
@@ -64,17 +63,6 @@ LayoutItem _$LayoutItemFromJson(Map<String, dynamic> json) => $checkedCreate(
   ($checkedConvert) {
     $checkKeys(
       json,
-      allowedKeys: const [
-        'productId',
-        'sku',
-        'name',
-        'tier',
-        'wallId',
-        'offsetMm',
-        'widthMm',
-        'heightMm',
-        'depthMm',
-      ],
       requiredKeys: const [
         'productId',
         'sku',
@@ -134,7 +122,6 @@ LayoutFiller _$LayoutFillerFromJson(Map<String, dynamic> json) =>
     $checkedCreate('LayoutFiller', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['wallId', 'tier', 'offsetMm', 'widthMm'],
         requiredKeys: const ['wallId', 'tier', 'offsetMm', 'widthMm'],
         disallowNullValues: const ['wallId', 'tier', 'offsetMm', 'widthMm'],
       );
@@ -162,13 +149,6 @@ LayoutCheck _$LayoutCheckFromJson(Map<String, dynamic> json) =>
     $checkedCreate('LayoutCheck', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const [
-          'label',
-          'passed',
-          'severity',
-          'detail',
-          'itemIndexes',
-        ],
         requiredKeys: const ['label', 'passed'],
         disallowNullValues: const ['label', 'passed'],
       );

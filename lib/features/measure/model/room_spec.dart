@@ -90,7 +90,6 @@ String wallName(int index) => 'Wall ${String.fromCharCode(65 + index)}';
 /// The kitchen walls the layout is built against. All lengths are integer mm.
 @JsonSerializable(
   checked: true,
-  disallowUnrecognizedKeys: true,
   explicitToJson: true,
 )
 class RoomSpec {
@@ -332,7 +331,6 @@ class RoomSpec {
 
 @JsonSerializable(
   checked: true,
-  disallowUnrecognizedKeys: true,
   explicitToJson: true,
 )
 class RoomWall {
@@ -393,7 +391,7 @@ class RoomWall {
 }
 
 /// A window, door or fixed service point along a wall.
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class RoomOpening {
   @JsonKey(required: true, disallowNullValue: true)
   final OpeningType type;

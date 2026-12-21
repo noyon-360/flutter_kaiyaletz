@@ -6,7 +6,7 @@ part 'profile_model.g.dart';
 
 /// User data returned by `GET /user/profile`. Distinct from [UserModel]
 /// (the login response) because the two endpoints return different shapes.
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class ProfileModel {
   @JsonKey(name: '_id', required: true, disallowNullValue: true)
   final String id;

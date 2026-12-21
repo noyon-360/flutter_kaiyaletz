@@ -5,7 +5,12 @@ class ApiConstants {
 
   // static const String baseDomain = 'http://187.77.187.56:5001'; // [OV]
   // static const String baseDomain = 'http://localhost:5001'; // [Home]
-  static const String baseDomain = 'https://api.snapndesign.us'; // [Live]
+  /// Live by default; a test build can point elsewhere with
+  /// `--dart-define=API_DOMAIN=http://10.0.2.2:5099`.
+  static const String baseDomain = String.fromEnvironment(
+    'API_DOMAIN',
+    defaultValue: 'https://api.snapndesign.us', // [Live]
+  );
 
   static const String baseUrl = '$baseDomain/api/v1';
 

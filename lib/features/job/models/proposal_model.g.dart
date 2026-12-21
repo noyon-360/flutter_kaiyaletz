@@ -10,21 +10,6 @@ ProposalModel _$ProposalModelFromJson(Map<String, dynamic> json) =>
     $checkedCreate('ProposalModel', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const [
-          'business',
-          'jobRef',
-          'date',
-          'customer',
-          'layoutImageUrl',
-          'lines',
-          'subTotal',
-          'installationCharge',
-          'deliveryCharge',
-          'taxRate',
-          'taxAmount',
-          'total',
-          'terms',
-        ],
         requiredKeys: const [
           'business',
           'jobRef',
@@ -106,7 +91,6 @@ ProposalBusiness _$ProposalBusinessFromJson(Map<String, dynamic> json) =>
     $checkedCreate('ProposalBusiness', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['name', 'tagline'],
         requiredKeys: const ['name', 'tagline'],
         disallowNullValues: const ['name', 'tagline'],
       );
@@ -124,7 +108,6 @@ ProposalCustomer _$ProposalCustomerFromJson(Map<String, dynamic> json) =>
     $checkedCreate('ProposalCustomer', json, ($checkedConvert) {
       $checkKeys(
         json,
-        allowedKeys: const ['name', 'address', 'phone', 'email'],
         requiredKeys: const ['name'],
         disallowNullValues: const ['name'],
       );
@@ -145,24 +128,27 @@ Map<String, dynamic> _$ProposalCustomerToJson(ProposalCustomer instance) =>
       'email': instance.email,
     };
 
-ProposalLine _$ProposalLineFromJson(
-  Map<String, dynamic> json,
-) => $checkedCreate('ProposalLine', json, ($checkedConvert) {
-  $checkKeys(
-    json,
-    allowedKeys: const ['name', 'sku', 'quantity', 'unitPrice', 'lineTotal'],
-    requiredKeys: const ['name', 'quantity', 'unitPrice', 'lineTotal'],
-    disallowNullValues: const ['name', 'quantity', 'unitPrice', 'lineTotal'],
-  );
-  final val = ProposalLine(
-    name: $checkedConvert('name', (v) => v as String),
-    sku: $checkedConvert('sku', (v) => v as String? ?? ''),
-    quantity: $checkedConvert('quantity', (v) => (v as num).toInt()),
-    unitPrice: $checkedConvert('unitPrice', (v) => v as num),
-    lineTotal: $checkedConvert('lineTotal', (v) => v as num),
-  );
-  return val;
-});
+ProposalLine _$ProposalLineFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('ProposalLine', json, ($checkedConvert) {
+      $checkKeys(
+        json,
+        requiredKeys: const ['name', 'quantity', 'unitPrice', 'lineTotal'],
+        disallowNullValues: const [
+          'name',
+          'quantity',
+          'unitPrice',
+          'lineTotal',
+        ],
+      );
+      final val = ProposalLine(
+        name: $checkedConvert('name', (v) => v as String),
+        sku: $checkedConvert('sku', (v) => v as String? ?? ''),
+        quantity: $checkedConvert('quantity', (v) => (v as num).toInt()),
+        unitPrice: $checkedConvert('unitPrice', (v) => v as num),
+        lineTotal: $checkedConvert('lineTotal', (v) => v as num),
+      );
+      return val;
+    });
 
 Map<String, dynamic> _$ProposalLineToJson(ProposalLine instance) =>
     <String, dynamic>{

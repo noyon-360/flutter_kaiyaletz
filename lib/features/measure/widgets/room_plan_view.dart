@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/units.dart';
 import '../model/room_spec.dart';
 
 const openingColors = {
@@ -58,9 +59,10 @@ class RoomPlanView extends StatelessWidget {
 }
 
 class _RoomPlanPainter extends CustomPainter {
-  _RoomPlanPainter(this.room);
+  _RoomPlanPainter(this.room) : units = Units.current;
 
   final RoomSpec room;
+  final UnitSystem units;
 
   // Right, down, left: the direction of wall A, B, C.
   static const _cornerDirs = [Offset(1, 0), Offset(0, 1), Offset(-1, 0)];
@@ -126,7 +128,11 @@ class _RoomPlanPainter extends CustomPainter {
       // Label outside the room: above A, right of B, below C.
       final normal = Offset(dir.dy, -dir.dx);
       final mid = toPx((a + b) / 2) + normal * 14;
-      _label(canvas, mid, '${String.fromCharCode(65 + i)} · ${wall.lengthMm}');
+      _label(
+        canvas,
+        mid,
+        '${String.fromCharCode(65 + i)} · ${Units.length(wall.lengthMm)}',
+      );
     }
   }
 
@@ -139,5 +145,6 @@ class _RoomPlanPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RoomPlanPainter old) => old.room != room;
+  bool shouldRepaint(_RoomPlanPainter old) =>
+      old.room != room || old.units != units;
 }

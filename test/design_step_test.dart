@@ -48,16 +48,21 @@ class FakeJobRepo implements JobRepo {
     calls.add('replace:$index:$productId');
     final p = catalog.firstWhere((c) => c.id == productId);
     final old = layout.items[index];
+    // Like the server: swap the cabinet, then sort by wall and position.
+    final fresh = itemOf(p, old.wallId, old.offsetMm);
     final items = [
       for (var n = 0; n < layout.items.length; n++)
-        n == index ? itemOf(p, old.wallId, old.offsetMm) : layout.items[n],
-    ];
+        n == index ? fresh : layout.items[n],
+    ]..sort((a, b) => a.wallId == b.wallId
+        ? a.offsetMm.compareTo(b.offsetMm)
+        : a.wallId.compareTo(b.wallId));
     return Right(
       NetworkSuccess(
         statusCode: 200,
         message: 'Replaced with ${p.sku}',
         data: {
           'layout': JobLayout(engine: layout.engine, items: items).toJson(),
+          'index': items.indexOf(fresh),
           'selectedProducts': [
             for (final i in items) {'productId': {'_id': i.productId}, 'quantity': 1},
           ],
@@ -244,6 +249,36 @@ void main() {
     expect(layoutNow().items[0].sku, 'DB24');
     expect(container.read(jobProvider).selectedQty['p-db24'], 1);
   }, skip: false);
+
+  testWidgets('replace after moving a cabinet swaps the selected one', (tester) async {
+    await pumpDesign(tester);
+    // DB24 to the corner, B36 after it: the list is now out of order.
+    final job = container.read(jobProvider.notifier);
+    job.placeItem(1, offsetMm: 0);
+    job.placeItem(0, offsetMm: 610);
+    await tester.pump();
+    expect(layoutNow().items[0].sku, 'B36');
+    expect(layoutNow().items[0].offsetMm, 610);
+    expect(layoutNow().invalidItems(room), isEmpty);
+    await tester.tapAt(centreOf(tester, 0));
+    await tester.pump();
+    expect(find.text('Base Cabinet 36'), findsWidgets);
+
+    final replace = find.byKey(const ValueKey('design-replace'));
+    await tester.ensureVisible(replace);
+    await tester.tap(replace);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sink Base Cabinet 36').last);
+    await tester.pumpAndSettle();
+
+    // B36 is gone, DB24 is untouched, the new cabinet stays selected.
+    final skus = layoutNow().items.map((i) => i.sku).toList();
+    expect(skus, isNot(contains('B36')));
+    expect(skus.where((s) => s == 'DB24').length, 1);
+    expect(skus.where((s) => s == 'SB36').length, 2);
+    final panel = find.byKey(const ValueKey('design-selected'));
+    expect(find.descendant(of: panel, matching: find.text('Sink Base Cabinet 36')), findsOneWidget);
+  });
 
   testWidgets('switching to metric shows millimetres', (tester) async {
     await pumpDesign(tester);

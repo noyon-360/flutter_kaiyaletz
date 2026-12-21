@@ -5,7 +5,12 @@ import 'layout_model.dart';
 
 part 'job_create_response_model.g.dart';
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+/// `assignedTo` / `ownerId` arrive as an id or as a populated user object.
+String? refId(Object? v) =>
+    v is Map ? (v['_id'] ?? v['id'])?.toString() : v?.toString();
+
+
+@JsonSerializable(checked: true)
 class JobModel {
   @JsonKey(name: '_id', required: true, disallowNullValue: true)
   final String id;
@@ -14,9 +19,11 @@ class JobModel {
   final String jobRef;
 
   /// Absent on the slim list endpoint, present on job detail/create responses.
+  @JsonKey(fromJson: refId)
   final String? ownerId;
 
   /// Unassigned until a team member is set, so this legitimately accepts null.
+  @JsonKey(fromJson: refId)
   final String? assignedTo;
 
   @JsonKey(required: true, disallowNullValue: true)
@@ -104,7 +111,7 @@ class JobModel {
   Map<String, dynamic> toJson() => _$JobModelToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class RoomCapture {
   final String? method;
 
@@ -120,7 +127,6 @@ class RoomCapture {
 
 @JsonSerializable(
   checked: true,
-  disallowUnrecognizedKeys: true,
   explicitToJson: true,
 )
 class Measurements {
@@ -143,7 +149,7 @@ class Measurements {
   Map<String, dynamic> toJson() => _$MeasurementsToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class AiLayout {
   final String? status;
 
@@ -162,7 +168,7 @@ class AiLayout {
   Map<String, dynamic> toJson() => _$AiLayoutToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class JobDesign {
   @JsonKey(required: true, disallowNullValue: true)
   final LayoutImage layoutImage;
@@ -186,7 +192,7 @@ class JobDesign {
   Map<String, dynamic> toJson() => _$JobDesignToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class LayoutImage {
   @JsonKey(name: 'public_id', required: true, disallowNullValue: true)
   final String publicId;
@@ -202,7 +208,7 @@ class LayoutImage {
   Map<String, dynamic> toJson() => _$LayoutImageToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class Estimate {
   @JsonKey(required: true, disallowNullValue: true)
   final double subTotal;
@@ -237,7 +243,7 @@ class Estimate {
   Map<String, dynamic> toJson() => _$EstimateToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class Proposal {
   final DateTime? generatedAt;
 

@@ -20,7 +20,6 @@ enum LayoutTier {
 /// (`utils/layoutEngine.js`). All positions are mm from a wall's left end.
 @JsonSerializable(
   checked: true,
-  disallowUnrecognizedKeys: true,
   explicitToJson: true,
 )
 class JobLayout {
@@ -250,7 +249,7 @@ class JobLayout {
       a == b || a == .tall || b == .tall;
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class LayoutItem {
   @JsonKey(required: true, disallowNullValue: true)
   final String productId;
@@ -310,7 +309,7 @@ class LayoutItem {
 }
 
 /// A thin panel closing a small gap next to a cabinet.
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class LayoutFiller {
   @JsonKey(required: true, disallowNullValue: true)
   final String wallId;
@@ -350,7 +349,7 @@ enum CheckSeverity {
 }
 
 /// One line of the engine's checklist, e.g. "Sink base centred on the window".
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class LayoutCheck {
   @JsonKey(required: true, disallowNullValue: true)
   final String label;

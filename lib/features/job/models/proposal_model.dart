@@ -7,7 +7,6 @@ part 'proposal_model.g.dart';
 /// matches the PDF (downloaded via [JobRepo.downloadProposalPdf]).
 @JsonSerializable(
   checked: true,
-  disallowUnrecognizedKeys: true,
   explicitToJson: true,
 )
 class ProposalModel {
@@ -70,7 +69,7 @@ class ProposalModel {
   Map<String, dynamic> toJson() => _$ProposalModelToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class ProposalBusiness {
   @JsonKey(required: true, disallowNullValue: true)
   final String name;
@@ -86,7 +85,7 @@ class ProposalBusiness {
   Map<String, dynamic> toJson() => _$ProposalBusinessToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class ProposalCustomer {
   @JsonKey(required: true, disallowNullValue: true)
   final String name;
@@ -108,7 +107,7 @@ class ProposalCustomer {
   Map<String, dynamic> toJson() => _$ProposalCustomerToJson(this);
 }
 
-@JsonSerializable(checked: true, disallowUnrecognizedKeys: true)
+@JsonSerializable(checked: true)
 class ProposalLine {
   @JsonKey(required: true, disallowNullValue: true)
   final String name;

@@ -11,25 +11,6 @@ ProfileModel _$ProfileModelFromJson(
 ) => $checkedCreate('ProfileModel', json, ($checkedConvert) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      '_id',
-      'firstName',
-      'lastName',
-      'email',
-      'phoneNumber',
-      'address',
-      'profileImage',
-      'role',
-      'ownerId',
-      'isSuspended',
-      'isEmailVerified',
-      'totalJobs',
-      'memberSince',
-      'createdAt',
-      'updatedAt',
-      '__v',
-      'notifications',
-    ],
     requiredKeys: const [
       '_id',
       'email',

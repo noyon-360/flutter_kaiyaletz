@@ -11,13 +11,6 @@ RoomSpec _$RoomSpecFromJson(
 ) => $checkedCreate('RoomSpec', json, ($checkedConvert) {
   $checkKeys(
     json,
-    allowedKeys: const [
-      'shape',
-      'ceilingHeightMm',
-      'source',
-      'walls',
-      'cornerAnglesDeg',
-    ],
     requiredKeys: const ['shape', 'ceilingHeightMm', 'source', 'walls'],
     disallowNullValues: const ['shape', 'ceilingHeightMm', 'source', 'walls'],
   );
@@ -73,13 +66,6 @@ RoomWall _$RoomWallFromJson(Map<String, dynamic> json) => $checkedCreate(
   ($checkedConvert) {
     $checkKeys(
       json,
-      allowedKeys: const [
-        'id',
-        'lengthMm',
-        'openings',
-        'heightMm',
-        'heightEndMm',
-      ],
       requiredKeys: const ['id', 'lengthMm'],
       disallowNullValues: const ['id', 'lengthMm'],
     );
@@ -109,24 +95,25 @@ Map<String, dynamic> _$RoomWallToJson(RoomWall instance) => <String, dynamic>{
   'heightEndMm': instance.heightEndMm,
 };
 
-RoomOpening _$RoomOpeningFromJson(
-  Map<String, dynamic> json,
-) => $checkedCreate('RoomOpening', json, ($checkedConvert) {
-  $checkKeys(
-    json,
-    allowedKeys: const ['type', 'offsetMm', 'widthMm', 'sillMm', 'heightMm'],
-    requiredKeys: const ['type', 'offsetMm', 'widthMm'],
-    disallowNullValues: const ['type', 'offsetMm', 'widthMm'],
-  );
-  final val = RoomOpening(
-    type: $checkedConvert('type', (v) => $enumDecode(_$OpeningTypeEnumMap, v)),
-    offsetMm: $checkedConvert('offsetMm', (v) => (v as num).toInt()),
-    widthMm: $checkedConvert('widthMm', (v) => (v as num).toInt()),
-    sillMm: $checkedConvert('sillMm', (v) => (v as num?)?.toInt()),
-    heightMm: $checkedConvert('heightMm', (v) => (v as num?)?.toInt()),
-  );
-  return val;
-});
+RoomOpening _$RoomOpeningFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('RoomOpening', json, ($checkedConvert) {
+      $checkKeys(
+        json,
+        requiredKeys: const ['type', 'offsetMm', 'widthMm'],
+        disallowNullValues: const ['type', 'offsetMm', 'widthMm'],
+      );
+      final val = RoomOpening(
+        type: $checkedConvert(
+          'type',
+          (v) => $enumDecode(_$OpeningTypeEnumMap, v),
+        ),
+        offsetMm: $checkedConvert('offsetMm', (v) => (v as num).toInt()),
+        widthMm: $checkedConvert('widthMm', (v) => (v as num).toInt()),
+        sillMm: $checkedConvert('sillMm', (v) => (v as num?)?.toInt()),
+        heightMm: $checkedConvert('heightMm', (v) => (v as num?)?.toInt()),
+      );
+      return val;
+    });
 
 Map<String, dynamic> _$RoomOpeningToJson(RoomOpening instance) =>
     <String, dynamic>{
