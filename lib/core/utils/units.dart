@@ -109,6 +109,15 @@ class Units {
     return (eighths ~/ 96, (eighths % 96) / 8);
   }
 
+  /// Inches for the inch box: "10 1/8", "0", "7 1/2" (nearest 1/8").
+  static String inchText(double inches) => _inches((inches * 8).round());
+
+  /// Reads the inch box: "10", "10.125", "10 1/8", "1/2"; null if unreadable.
+  static double? parseInches(String text) {
+    final t = text.trim();
+    return t.isEmpty ? 0 : _parseInches(t.replaceAll(RegExp(r'\s+'), ' '));
+  }
+
   static int fromFeetInches(num feet, num inches) =>
       ((feet * 12 + inches) * mmPerInch).round();
 

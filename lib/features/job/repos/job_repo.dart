@@ -128,7 +128,7 @@ class JobRepoImpl implements JobRepo {
     return apiClient.post(
       endpoint: ApiConstants.job.job,
       data: {
-        "date": date.toIso8601String(),
+        "date": DateTime.utc(date.year, date.month, date.day).toIso8601String(),
         "customerName": customerName,
         "propertyAddress": propertyAddress,
         "phoneNumber": phoneNumber,

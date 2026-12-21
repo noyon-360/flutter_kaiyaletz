@@ -57,4 +57,22 @@ void main() {
       }
     });
   });
+
+  group('inch box', () {
+    test('shows fractions, not decimals', () {
+      expect(Units.inchText(10.125), '10 1/8');
+      expect(Units.inchText(10.5), '10 1/2');
+      expect(Units.inchText(0), '0');
+      expect(Units.inchText(0.375), '3/8');
+    });
+
+    test('reads decimals, fractions and mixed numbers', () {
+      expect(Units.parseInches('10 1/8'), 10.125);
+      expect(Units.parseInches('10.125'), 10.125);
+      expect(Units.parseInches(' 3/4 '), 0.75);
+      expect(Units.parseInches(''), 0);
+      expect(Units.parseInches('10 1/'), isNull);
+      expect(Units.parseInches('1/0'), isNull);
+    });
+  });
 }

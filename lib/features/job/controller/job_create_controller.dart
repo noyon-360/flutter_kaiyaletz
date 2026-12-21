@@ -1,3 +1,4 @@
+import '../../home/controller/dashboard_controller.dart';
 import 'package:flutter_kaiyaletz/core/utils/app_snackbar.dart';
 import 'package:flutter_kaiyaletz/core/utils/navigation.dart';
 import 'package:flutter_kaiyaletz/core/utils/validators.dart';
@@ -143,6 +144,8 @@ class JobCreateController extends Notifier<JobCreateState> {
         state = state.copyWith(errorMsg: '');
         AppSnackbar.success(s.message);
         ref.read(jobProvider.notifier).addJob(s.data);
+        // Home's "Recent jobs" comes from the dashboard; reload it.
+        ref.invalidate(dashboardProvider);
 
         await Future.delayed(const Duration(seconds: 1));
         state = state.copyWith(isLoading: false);

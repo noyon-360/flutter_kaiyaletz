@@ -97,7 +97,7 @@ class _LengthFieldState extends State<LengthField> {
     }
     final (ft, inch) = Units.toFeetInches(mm);
     _feet.text = '$ft';
-    _inches.text = Units.trim(inch);
+    _inches.text = Units.inchText(inch);
     _mm.text = '$mm';
   }
 
@@ -106,7 +106,7 @@ class _LengthFieldState extends State<LengthField> {
     if (Units.current == UnitSystem.metric) return int.tryParse(_mm.text);
     if (_feet.text.isEmpty && _inches.text.isEmpty) return null;
     final ft = int.tryParse(_feet.text.isEmpty ? '0' : _feet.text);
-    final inch = double.tryParse(_inches.text.isEmpty ? '0' : _inches.text);
+    final inch = Units.parseInches(_inches.text);
     if (ft == null || inch == null) return null;
     return Units.fromFeetInches(ft, inch);
   }
@@ -122,7 +122,10 @@ class _LengthFieldState extends State<LengthField> {
     // 1/8" rounding is up to 1.6 mm, so small differences are our own echo.
     final differs = widget.value == null
         ? !_isEmpty
-        : typed == null || (typed - widget.value!).abs() > 2;
+        // Half-typed text ("10 1/") is left alone until it reads as a number.
+        : typed == null
+        ? _isEmpty
+        : (typed - widget.value!).abs() > 2;
     if (_shown != Units.current || differs) {
       _shown = Units.current;
       _fill(widget.value);
@@ -173,11 +176,11 @@ class _LengthFieldState extends State<LengthField> {
           child: AppTextField(
             label: 'in',
             controller: _inches,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            hint: 'e.g. 10 1/2',
+            keyboardType: TextInputType.text,
             inputFormatters: [
-              FilteringTextInputFormatter.allow(
-                RegExp(r'^\d{0,3}(\.\d{0,3})?'),
-              ),
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9 ./]')),
+              LengthLimitingTextInputFormatter(9),
             ],
             onChanged: (_) => _report(),
           ),
