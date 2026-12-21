@@ -5,6 +5,8 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/gap.dart';
 import '../model/room_spec.dart';
 import 'mm_field.dart';
+import '../../../core/utils/units.dart';
+import '../../../core/common/widgets/unit_toggle.dart';
 import 'room_plan_view.dart';
 
 /// Review and correct a [RoomSpec]: shape, ceiling, wall lengths and
@@ -27,6 +29,8 @@ class RoomSpecEditor extends StatelessWidget {
         Gap(h: 16),
         if (room.isEstimate) ...[const _EstimateBanner(), Gap(h: 12)],
         RoomPlanView(room: room),
+        Gap(h: 12),
+        const UnitToggle(),
         Gap(h: 16),
         Text('Kitchen shape', style: AppTextStyles.inputLabel),
         Gap(h: 8),
@@ -41,7 +45,7 @@ class RoomSpecEditor extends StatelessWidget {
         ),
         Gap(h: 16),
         MmField(
-          label: 'Ceiling height (mm)',
+          label: 'Ceiling height',
           value: room.ceilingHeightMm,
           onChanged: (mm) => onChanged(room.copyWith(ceilingHeightMm: mm)),
         ),
@@ -157,34 +161,25 @@ class _WallCard extends StatelessWidget {
           ),
           Gap(h: 8),
           MmField(
-            label: 'Length (mm)',
+            label: 'Length',
             value: wall.lengthMm,
             onChanged: (mm) => onChanged(wall.copyWith(lengthMm: mm)),
           ),
           Gap(h: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: OptionalMmField(
-                  label: 'Ceiling, left',
-                  hint: '$roomCeilingMm',
-                  value: wall.heightMm,
-                  onChanged: (mm) =>
-                      onChanged(wall.withHeights(mm, wall.heightEndMm)),
-                ),
-              ),
-              Gap(w: 8),
-              Expanded(
-                child: OptionalMmField(
-                  label: 'Ceiling, right',
-                  hint: '${wall.heightMm ?? roomCeilingMm}',
-                  value: wall.heightEndMm,
-                  onChanged: (mm) =>
-                      onChanged(wall.withHeights(wall.heightMm, mm)),
-                ),
-              ),
-            ],
+          _Pair(
+            first: OptionalMmField(
+              label: 'Ceiling, left',
+              hint: Units.length(roomCeilingMm),
+              value: wall.heightMm,
+              onChanged: (mm) =>
+                  onChanged(wall.withHeights(mm, wall.heightEndMm)),
+            ),
+            second: OptionalMmField(
+              label: 'Ceiling, right',
+              hint: Units.length(wall.heightMm ?? roomCeilingMm),
+              value: wall.heightEndMm,
+              onChanged: (mm) => onChanged(wall.withHeights(wall.heightMm, mm)),
+            ),
           ),
           if (cornerAngleDeg case final deg?) ...[
             Gap(h: 12),
@@ -243,59 +238,69 @@ class _OpeningRow extends StatelessWidget {
             ),
           ],
         ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: MmField(
-                label: 'From left',
-                value: opening.offsetMm,
-                onChanged: (mm) => onChanged(opening.copyWith(offsetMm: mm)),
-              ),
-            ),
-            Gap(w: 8),
-            Expanded(
-              child: MmField(
-                label: 'Width',
-                value: opening.widthMm,
-                onChanged: (mm) => onChanged(opening.copyWith(widthMm: mm)),
-              ),
-            ),
-          ],
+        _Pair(
+          first: MmField(
+            label: 'From left',
+            value: opening.offsetMm,
+            onChanged: (mm) => onChanged(opening.copyWith(offsetMm: mm)),
+          ),
+          second: MmField(
+            label: 'Width',
+            value: opening.widthMm,
+            onChanged: (mm) => onChanged(opening.copyWith(widthMm: mm)),
+          ),
         ),
         if (sill != null || hasHeight) ...[
           Gap(h: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: sill != null
-                    ? MmField(
-                        label: 'Sill',
-                        value: sill,
-                        onChanged: (mm) =>
-                            onChanged(opening.copyWith(sillMm: mm)),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              Gap(w: 8),
-              Expanded(
-                child: hasHeight
-                    ? OptionalMmField(
-                        label: 'Height',
-                        hint: 'Not measured',
-                        value: opening.heightMm,
-                        onChanged: (mm) => onChanged(
-                          mm == null
-                              ? opening.withoutHeight()
-                              : opening.copyWith(heightMm: mm),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
+          _Pair(
+            first: sill != null
+                ? MmField(
+                    label: 'Sill',
+                    value: sill,
+                    onChanged: (mm) => onChanged(opening.copyWith(sillMm: mm)),
+                  )
+                : const SizedBox.shrink(),
+            second: hasHeight
+                ? OptionalMmField(
+                    label: 'Height',
+                    hint: 'Not measured',
+                    value: opening.heightMm,
+                    onChanged: (mm) => onChanged(
+                      mm == null
+                          ? opening.withoutHeight()
+                          : opening.copyWith(heightMm: mm),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// Two length fields: side by side in metric (one box each), stacked in
+/// ft/in where each field is already two boxes.
+class _Pair extends StatelessWidget {
+  const _Pair({required this.first, required this.second});
+
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Units.current == UnitSystem.imperial) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [first, const SizedBox(height: 8), second],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: first),
+        const SizedBox(width: 8),
+        Expanded(child: second),
       ],
     );
   }

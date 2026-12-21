@@ -59,7 +59,9 @@ class AuthRepoImpl implements AuthRepo {
     // so this converter receives only the `data` object.
     return apiClient.post<UserModel>(
       endpoint: ApiConstants.auth.login,
-      data: {'email': email, 'password': password},
+      // 'mobile' lets the backend refuse the super admin account here;
+      // company admins (owners) and their staff can both sign in.
+      data: {'email': email, 'password': password, 'platform': 'mobile'},
       fromJsonT: (json) => UserModel.fromJson(json),
     );
   }

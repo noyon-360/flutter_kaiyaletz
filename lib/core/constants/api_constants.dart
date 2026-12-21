@@ -95,6 +95,7 @@ class JobEndpoints {
   String saveSelectedProducts(String id) => "$_base$id/products";
   String generateAILayout(String id) => "$_base$id/ai-layout";
   String saveDesign(String id) => "$_base$id/design";
+  String replaceDesignItem(String id) => "$_base$id/design/replace";
   String saveEstimate(String id) => "$_base$id/estimate";
   String generateProposal(String id) => "$_base$id/proposal";
   String proposalPdf(String id) => "$_base$id/proposal/pdf";

@@ -10,9 +10,7 @@ import 'features/auth/screens/auth_gate.dart';
 Future<void> main() async {
   final container = await AppInitializer.initializeApp();
 
-  runApp(
-    UncontrolledProviderScope(container: container, child: const MyApp()),
-  );
+  runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
 }
 
 class MyApp extends StatelessWidget {

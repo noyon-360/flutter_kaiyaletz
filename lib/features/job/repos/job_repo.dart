@@ -75,6 +75,15 @@ abstract class JobRepo {
     Uint8List? layoutPng,
   });
 
+  // Step 6: swap layout item [index] for another catalog product. Sends
+  // the current positions so unsaved moves are kept.
+  NetworkResult<Map<String, dynamic>> replaceDesignItem({
+    required String jobId,
+    required int index,
+    required String productId,
+    required JobLayout layout,
+  });
+
   // Step 7
   NetworkResult<Map<String, dynamic>> saveEstimate({
     required String jobId,
@@ -226,6 +235,20 @@ class JobRepoImpl implements JobRepo {
     return apiClient.patch<Map<String, dynamic>>(
       endpoint: ApiConstants.job.saveDesign(jobId),
       formData: form,
+      fromJsonT: (json) => json,
+    );
+  }
+
+  @override
+  NetworkResult<Map<String, dynamic>> replaceDesignItem({
+    required String jobId,
+    required int index,
+    required String productId,
+    required JobLayout layout,
+  }) {
+    return apiClient.patch<Map<String, dynamic>>(
+      endpoint: ApiConstants.job.replaceDesignItem(jobId),
+      data: {'index': index, 'productId': productId, 'layout': layout.toJson()},
       fromJsonT: (json) => json,
     );
   }

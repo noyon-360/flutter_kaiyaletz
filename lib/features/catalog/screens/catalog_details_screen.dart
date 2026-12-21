@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_kaiyaletz/core/utils/units.dart';
 import 'package:flutter_kaiyaletz/core/common/widgets/widgets.dart';
 import 'package:flutter_kaiyaletz/core/theme/app_colors.dart';
 import 'package:flutter_kaiyaletz/core/theme/app_text_styles.dart';
@@ -66,21 +67,21 @@ class CatalogDetailsScreen extends StatelessWidget {
                       Expanded(
                         child: _MeasurementBox(
                           label: 'Width',
-                          value: '${item.width.toStringAsFixed(0)}mm',
+                          value: Units.size(item.width),
                         ),
                       ),
                       const Gap(w: 8),
                       Expanded(
                         child: _MeasurementBox(
                           label: 'Height',
-                          value: '${item.height.toStringAsFixed(0)}mm',
+                          value: Units.size(item.height),
                         ),
                       ),
                       const Gap(w: 8),
                       Expanded(
                         child: _MeasurementBox(
                           label: 'Depth',
-                          value: '${item.depth.toStringAsFixed(0)}mm',
+                          value: Units.size(item.depth),
                         ),
                       ),
                     ],

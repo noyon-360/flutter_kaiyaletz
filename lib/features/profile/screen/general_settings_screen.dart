@@ -4,6 +4,7 @@ import 'package:flutter_kaiyaletz/core/theme/app_colors.dart';
 
 import '../../../core/constants/assets_const.dart';
 import '../../../core/utils/navigation.dart';
+import '../../../core/common/widgets/unit_toggle.dart';
 import 'change_password.dart';
 import 'delete_screen_confrimation.dart';
 
@@ -35,6 +36,9 @@ class GeneralSettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          // Measurement units for scans, layouts and the catalog.
+          const UnitToggle(),
         ],
       ),
     );

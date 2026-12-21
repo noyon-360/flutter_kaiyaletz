@@ -5,6 +5,7 @@ import 'package:flutter_kaiyaletz/core/utils/app_snackbar.dart';
 import 'package:flutter_kaiyaletz/core/utils/d_print.dart';
 import 'package:flutter_kaiyaletz/core/utils/navigation.dart';
 import 'package:flutter_kaiyaletz/features/job/models/job_create_response_model.dart';
+import 'package:flutter_kaiyaletz/features/job/models/cabinet_look.dart';
 import 'package:flutter_kaiyaletz/features/job/models/layout_model.dart';
 import 'package:flutter_kaiyaletz/features/job/models/proposal_model.dart';
 import 'package:flutter_kaiyaletz/features/job/repos/job_repo.dart';
@@ -434,6 +435,84 @@ class JobController extends Notifier<JobState> {
     return true;
   }
 
+  /// Finish colours for the proposal drawing, set by the Design step from
+  /// the catalog it shows.
+  Map<String, CabinetLook> looks = const {};
+
+  /// Design step: puts cabinet [index] at [offsetMm] on [wallId] (its own
+  /// wall when null). Allowed even where it breaks a rule, so dragging
+  /// feels free; the step shows the problem and Continue refuses to save.
+  void placeItem(int index, {String? wallId, required int offsetMm}) {
+    final room = state.roomDraft;
+    final layout = state.layout;
+    if (room == null || layout == null || index >= layout.items.length) return;
+    state = state.copyWith(
+      layout: layout.placed(room, index, wallId: wallId, offsetMm: offsetMm),
+    );
+  }
+
+  /// Design step: moves cabinet [index] to the free spot on [wallId]
+  /// nearest its current position. False when it fits nowhere there.
+  bool moveToWall(int index, String wallId) {
+    final room = state.roomDraft;
+    final layout = state.layout;
+    if (room == null || layout == null) return false;
+    final item = layout.items[index];
+    final at = layout.freeOffset(
+      room,
+      index,
+      wallId,
+      preferMm: item.wallId == wallId ? item.offsetMm : 0,
+    );
+    if (at == null) return false;
+    placeItem(index, wallId: wallId, offsetMm: at);
+    return true;
+  }
+
+  /// Design step: swaps cabinet [index] for catalog product [productId].
+  /// The backend keeps its place when it fits, updates the job's products
+  /// (so the estimate follows) and returns the new layout.
+  Future<bool> replaceItem(int index, String productId) async {
+    final jobId = state.singleJob?.id;
+    final layout = state.layout;
+    final room = state.roomDraft;
+    if (jobId == null || layout == null || room == null) return false;
+    if (layout.invalidItems(room).isNotEmpty) {
+      AppSnackbar.warning('Fix the cabinets marked in red first');
+      return false;
+    }
+    final result = await ref
+        .read(jobRepo)
+        .replaceDesignItem(
+          jobId: jobId,
+          index: index,
+          productId: productId,
+          layout: layout,
+        );
+    return result.fold(
+      (f) {
+        AppSnackbar.error(f.message);
+        return false;
+      },
+      (s) {
+        final next = JobLayout.tryParse(s.data['layout']);
+        if (next == null) {
+          AppSnackbar.error('Could not read the layout');
+          return false;
+        }
+        final qty = <String, int>{
+          for (final p in (s.data['selectedProducts'] as List? ?? const []))
+            if (p is Map)
+              (p['productId'] is Map ? p['productId']['_id'] : p['productId'])
+                  .toString(): (p['quantity'] as num)
+                  .toInt(),
+        };
+        state = state.copyWith(layout: next, selectedQty: qty, savedQty: qty);
+        return true;
+      },
+    );
+  }
+
   /// Sends the rearranged layout plus an elevation PNG for the proposal.
   /// The backend re-checks it and returns it with fillers and checks rebuilt.
   Future<bool> _saveDesign() async {
@@ -445,10 +524,15 @@ class JobController extends Notifier<JobState> {
       return false;
     }
     if (jobId == null) return false;
+    final problems = layout.problems(room);
+    if (problems.isNotEmpty) {
+      AppSnackbar.warning(problems.first);
+      return false;
+    }
 
     Uint8List? png;
     try {
-      png = await renderElevationPng(room, layout);
+      png = await renderElevationPng(room, layout, looks: looks);
     } catch (e) {
       // The design is still worth saving; the proposal just lacks a drawing.
       DPrint.error('Elevation PNG failed: $e');

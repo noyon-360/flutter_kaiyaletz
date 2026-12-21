@@ -100,6 +100,85 @@ class JobLayout {
     return next.problems(room).isEmpty ? next : null;
   }
 
+  /// Item [index] moved to [offsetMm] on [wallId] (its own wall if null),
+  /// clamped to the wall. Fillers are dropped until the backend rebuilds
+  /// them on save. May break rules: see [invalidItems].
+  JobLayout placed(
+    RoomSpec room,
+    int index, {
+    String? wallId,
+    required int offsetMm,
+  }) {
+    final item = items[index];
+    final wall = room.walls.firstWhere(
+      (w) => w.id == (wallId ?? item.wallId),
+      orElse: () => room.walls.first,
+    );
+    final maxOffset = max(0, wall.lengthMm - item.widthMm);
+    final moved = item.copyWith(
+      wallId: wall.id,
+      offsetMm: offsetMm.clamp(0, maxOffset),
+    );
+    return JobLayout(
+      engine: engine,
+      items: [
+        for (var n = 0; n < items.length; n++) n == index ? moved : items[n],
+      ],
+      warnings: warnings,
+      checks: checks,
+    );
+  }
+
+  /// A rule-abiding left edge for item [index] on [wallId], nearest to
+  /// [preferMm] (default: the wall's start); null when it fits nowhere.
+  int? freeOffset(RoomSpec room, int index, String wallId, {int preferMm = 0}) {
+    final wall = room.walls.firstWhere(
+      (w) => w.id == wallId,
+      orElse: () => room.walls.first,
+    );
+    final width = items[index].widthMm;
+    int? best;
+    for (var x = 0; x + width <= wall.lengthMm; x += 10) {
+      final next = placed(room, index, wallId: wallId, offsetMm: x);
+      if (next.invalidItems(room).contains(index)) continue;
+      if (best == null || (x - preferMm).abs() < (best - preferMm).abs()) {
+        best = x;
+      }
+    }
+    return best;
+  }
+
+  /// Indexes of items that break a placement rule (see [problems]).
+  Set<int> invalidItems(RoomSpec room) {
+    final bad = <int>{};
+    for (var n = 0; n < items.length; n++) {
+      final item = items[n];
+      final w = room.walls.indexWhere((wall) => wall.id == item.wallId);
+      if (w < 0) {
+        bad.add(n);
+        continue;
+      }
+      final span = (item.offsetMm, item.offsetMm + item.widthMm);
+      if (span.$1 < 0 ||
+          span.$2 > room.walls[w].lengthMm ||
+          _roomSpans(room, w, item.tier).any((s) => _overlaps(s, span)) ||
+          (item.tier == .tall && item.heightMm > room.lowestCeilingMm(w))) {
+        bad.add(n);
+      }
+      for (var m = n + 1; m < items.length; m++) {
+        final other = items[m];
+        if (other.wallId == item.wallId &&
+            _conflicts(item.tier, other.tier) &&
+            _overlaps(span, (other.offsetMm, other.offsetMm + other.widthMm))) {
+          bad
+            ..add(n)
+            ..add(m);
+        }
+      }
+    }
+    return bad;
+  }
+
   /// Placement rules broken by this layout. Mirrors checkLayout() in the
   /// backend's utils/layoutEngine.js.
   List<String> problems(RoomSpec room) {

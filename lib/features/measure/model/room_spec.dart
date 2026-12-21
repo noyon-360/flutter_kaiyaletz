@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../../../core/utils/units.dart';
 
 import 'package:json_annotation/json_annotation.dart';
 
@@ -249,7 +250,9 @@ class RoomSpec {
   List<String> validate() {
     final errors = <String>[];
     if (ceilingHeightMm < ceilingMinMm || ceilingHeightMm > ceilingMaxMm) {
-      errors.add('Ceiling height must be $ceilingMinMm–$ceilingMaxMm mm');
+      errors.add(
+        'Ceiling height must be ${Units.length(ceilingMinMm)}–${Units.length(ceilingMaxMm)}',
+      );
     }
     if (walls.length != shape.wallCount) {
       errors.add('A ${shape.label} kitchen needs ${shape.wallCount} wall(s)');
@@ -275,12 +278,14 @@ class RoomSpec {
       final wall = walls[i];
       final name = wallName(i);
       if (wall.lengthMm < wallMinMm || wall.lengthMm > wallMaxMm) {
-        errors.add('$name: length must be $wallMinMm–$wallMaxMm mm');
+        errors.add(
+          '$name: length must be ${Units.length(wallMinMm)}–${Units.length(wallMaxMm)}',
+        );
       }
       for (final h in [wall.heightMm, wall.heightEndMm]) {
         if (h != null && (h < ceilingMinMm || h > ceilingMaxMm)) {
           errors.add(
-            '$name: ceiling height must be $ceilingMinMm–$ceilingMaxMm mm',
+            '$name: ceiling height must be ${Units.length(ceilingMinMm)}–${Units.length(ceilingMaxMm)}',
           );
           break;
         }
@@ -290,7 +295,9 @@ class RoomSpec {
         final o = wall.openings[j];
         final label = '$name, ${o.type.label.toLowerCase()} ${j + 1}';
         if (o.widthMm < openingMinMm) {
-          errors.add('$label: width must be at least $openingMinMm mm');
+          errors.add(
+            '$label: width must be at least ${Units.length(openingMinMm)}',
+          );
         }
         if (o.offsetMm < 0 || o.offsetMm + o.widthMm > wall.lengthMm) {
           errors.add('$label: runs past the end of the wall');
@@ -308,7 +315,9 @@ class RoomSpec {
           if (o.type != .window && o.type != .door) {
             errors.add('$label: only windows and doors have a height');
           } else if (height < openingMinMm) {
-            errors.add('$label: height must be at least $openingMinMm mm');
+            errors.add(
+              '$label: height must be at least ${Units.length(openingMinMm)}',
+            );
           } else if ((o.type == .window ? sill ?? 0 : 0) + height > ceiling) {
             errors.add('$label: top must be below the ceiling');
           }

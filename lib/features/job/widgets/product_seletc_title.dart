@@ -21,7 +21,15 @@ class ProductSelectTile extends StatelessWidget {
     required this.onToggle,
     this.quantity = 1,
     this.onQuantityChanged,
+    this.imageUrl,
+    this.onImageTap,
   });
+
+  /// Material/product photo shown as a thumbnail; a placeholder when null.
+  final String? imageUrl;
+
+  /// Opens the full-size image; null disables the tap.
+  final VoidCallback? onImageTap;
 
   final String name;
 
@@ -58,6 +66,8 @@ class ProductSelectTile extends StatelessWidget {
             children: [
               _CheckCircle(isSelected: isSelected),
               const SizedBox(width: 8),
+              _Thumb(url: imageUrl, onTap: onImageTap),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,6 +109,47 @@ class ProductSelectTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 48px rounded product photo; tapping it opens the full-size viewer.
+class _Thumb extends StatelessWidget {
+  const _Thumb({required this.url, this.onTap});
+
+  final String? url;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 48.0;
+    final placeholder = Container(
+      width: size,
+      height: size,
+      color: AppColors.surfaceImage,
+      child: const Icon(
+        Icons.image_outlined,
+        size: 20,
+        color: AppColors.textMuted,
+      ),
+    );
+    return GestureDetector(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: url == null
+            ? placeholder
+            : Image.network(
+                url!,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                cacheWidth: 144,
+                errorBuilder: (context, error, stack) => placeholder,
+                loadingBuilder: (context, child, progress) =>
+                    progress == null ? child : placeholder,
+              ),
       ),
     );
   }

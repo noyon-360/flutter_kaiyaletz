@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'core_provider.dart';
+import '../utils/units.dart';
 
 /// Bootstraps everything the app needs before [runApp]: Flutter bindings,
 /// Hive, and the cache/request-queue services (which open their own Hive
@@ -14,6 +15,7 @@ class AppInitializer {
   static Future<ProviderContainer> initializeApp() async {
     WidgetsFlutterBinding.ensureInitialized();
     await Hive.initFlutter();
+    await Units.load();
 
     final container = ProviderContainer();
     await container.read(apiCacheServiceProvider).initialize();

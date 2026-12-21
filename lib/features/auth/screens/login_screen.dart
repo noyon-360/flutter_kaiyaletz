@@ -14,7 +14,6 @@ import '../../../core/utils/gap.dart';
 import '../../../core/utils/navigation.dart';
 import '../../../core/utils/validators.dart';
 import '../widgets/remember_forgot_widget.dart';
-import 'signup_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -171,29 +170,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                     Gap.h(16),
 
-                    /// [Row] widget for the "Don't have an account? Sign Up" link.
-                    Row(
-                      mainAxisAlignment: .center,
-                      children: [
-                        Text(
-                          'Don\'t have an account?',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textPrimary,
-                          ),
+                    /// Accounts are created by the company admin in the admin
+                    /// dashboard, so the app has no sign-up.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 15.0),
+                      child: Text(
+                        'Your account is created by your company admin. Use the email and password they gave you.',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textPrimary,
                         ),
-                        Gap.w(8),
-                        GestureDetector(
-                          onTap: () {
-                            AppNav.to(const SignupScreen());
-                          },
-                          child: Text(
-                            'Sign Up',
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
+                        textAlign: .center,
+                      ),
                     ),
                   ],
                 ),

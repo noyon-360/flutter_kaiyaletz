@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import '../../../core/utils/units.dart';
 
 part 'catalog_model.g.dart';
 
@@ -78,10 +79,9 @@ class CatalogModel {
   @JsonKey(fromJson: _imagesFromJson)
   final List<String> images;
 
-  /// Width×height×depth, e.g. `36×34.5×24`. The backend sends no unit.
-  String get dimensions => '${_fmt(width)}×${_fmt(height)}×${_fmt(depth)}';
-
-  static String _fmt(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 1);
+  /// Width × height × depth in the app's units, e.g. `30 × 34 1/2 × 24 in`.
+  /// The backend sends mm.
+  String get dimensions => Units.sizes(width, height, depth);
 
   /// First image, if any; used as the product card thumbnail.
   String? get imageUrl => images.isEmpty ? null : images.first;

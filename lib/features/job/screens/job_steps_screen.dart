@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_kaiyaletz/core/utils/units.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +22,12 @@ import '../../../core/common/widgets/app_text_field.dart';
 import '../../../core/common/widgets/summary_card.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../models/cabinet_look.dart';
+import '../widgets/product_picker_sheet.dart';
+import 'dart:math';
 import '../../catalog/model/catalog_model.dart';
+import '../../catalog/screens/image_view.dart';
+import '../../../core/common/widgets/app_search_field.dart';
 import '../models/layout_model.dart';
 import '../widgets/elevation_view.dart';
 import '../widgets/estimate_table.dart';
@@ -163,7 +169,7 @@ class RoomCaptureStep extends ConsumerWidget {
           Text(
             [
               for (var i = 0; i < room.walls.length; i++)
-                '${wallName(i)}: ${room.walls[i].lengthMm} mm',
+                '${wallName(i)}: ${Units.length(room.walls[i].lengthMm)}',
             ].join(' · '),
             style: AppTextStyles.bodySmall,
           ),
@@ -188,28 +194,70 @@ class MeasurementsStep extends ConsumerWidget {
   }
 }
 
-class SelectProductStep extends ConsumerWidget {
+class SelectProductStep extends ConsumerStatefulWidget {
   const SelectProductStep({super.key});
 
+  @override
+  ConsumerState<SelectProductStep> createState() => _SelectProductStepState();
+}
+
+class _SelectProductStepState extends ConsumerState<SelectProductStep> {
   static const _sections = [
     (ProductCategory.base, 'Base Cabinets'),
     (ProductCategory.wall, 'Wall Cabinets'),
     (ProductCategory.tall, 'Tall Cabinets'),
+    (ProductCategory.island, 'Islands'),
   ];
 
+  final _searchCtrl = TextEditingController();
+  String _query = '';
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Search runs over the loaded catalog on purpose: the Estimate step
+  /// reads the same list, so a server-side filter would drop selected
+  /// items from the totals there.
+  bool _matches(CatalogModel p) {
+    if (_query.isEmpty) return true;
+    final q = _query.toLowerCase();
+    return p.name.toLowerCase().contains(q) ||
+        p.sku.toLowerCase().contains(q) ||
+        p.finish.toLowerCase().contains(q) ||
+        p.category.label.toLowerCase().contains(q);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final selected = ref.watch(jobProvider.select((s) => s.selectedQty));
     final catalogs = ref.watch(catalogProvider.select((s) => s.catalogs)) ?? [];
     final isLoading = ref.watch(catalogProvider.select((s) => s.isLoading));
+    final hasMore = ref.watch(catalogProvider.select((s) => s.hasMore));
+    final isLoadingMore = ref.watch(
+      catalogProvider.select((s) => s.isLoadingMore),
+    );
     final notifier = ref.read(jobProvider.notifier);
+
+    // Pull in the remaining pages so search covers the whole catalog.
+    if (catalogs.isNotEmpty && hasMore && !isLoading && !isLoadingMore) {
+      Future.microtask(() {
+        if (mounted) ref.read(catalogProvider.notifier).loadMore();
+      });
+    }
 
     Widget tile(CatalogModel p) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ProductSelectTile(
         name: p.name,
-        details: '${p.sku} · ${p.dimensions}',
+        details: '${p.sku} · ${p.finish} · ${p.dimensions}',
         price: '\$${p.price.toStringAsFixed(0)}',
+        imageUrl: p.imageUrl,
+        onImageTap: p.images.isEmpty
+            ? null
+            : () => AppNav.to(ImageViewScreen(images: p.images)),
         isSelected: selected.containsKey(p.id),
         quantity: selected[p.id] ?? 1,
         onToggle: () => notifier.toggleProduct(p.id),
@@ -260,14 +308,39 @@ class SelectProductStep extends ConsumerWidget {
           ...added.map((i) => tile(i.productId)),
         ],
         Gap(h: 16),
+        AppSearchField(
+          hint: 'Search products, SKU or finish...',
+          controller: _searchCtrl,
+          onChanged: (v) => setState(() => _query = v.trim()),
+        ),
+        Gap(h: 16),
         if (isLoading && catalogs.isEmpty)
           const Center(child: CircularProgressIndicator()),
-        for (final (category, title) in _sections) ...[
-          Text(title, style: AppTextStyles.inputLabel),
-          Gap(h: 12),
-          ...catalogs.where((p) => p.category == category).map(tile),
-          Gap(h: 4),
-        ],
+        for (final (category, title) in _sections)
+          if (catalogs.any((p) => p.category == category && _matches(p))) ...[
+            Text(title, style: AppTextStyles.inputLabel),
+            Gap(h: 12),
+            ...catalogs
+                .where((p) => p.category == category && _matches(p))
+                .map(tile),
+            Gap(h: 4),
+          ],
+        if (!isLoading &&
+            catalogs.isNotEmpty &&
+            _query.isNotEmpty &&
+            !catalogs.any(_matches))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              isLoadingMore
+                  ? 'Searching the rest of the catalog...'
+                  : 'No products match "$_query".',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textMuted,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
         Text('Product Selected: $totalCount', style: AppTextStyles.bodyMedium),
         Text(
           'Total Cost: \$${totalCost.toStringAsFixed(0)}',
@@ -312,7 +385,7 @@ class _FitRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '$label: $usedMm / $capacityMm mm${over ? ' · too long for the walls' : ''}',
+          '$label: ${Units.length(usedMm)} / ${Units.length(capacityMm)}${over ? ' · too long for the walls' : ''}',
           style: AppTextStyles.bodySmall.copyWith(color: over ? color : null),
         ),
         Gap(h: 4),
@@ -406,6 +479,7 @@ class _AiLayoutStepState extends ConsumerState<AiLayoutStep> {
                 room: room,
                 layout: layout,
                 wallIndex: w,
+                looks: cabinetLooks(ref, layout, photos: false),
                 selected: highlight,
                 onTapItem: (n) => setState(() => _highlight = n),
               ),
@@ -741,10 +815,39 @@ class DesignStep extends ConsumerStatefulWidget {
 class _DesignStepState extends ConsumerState<DesignStep> {
   /// Index into the layout's items.
   int? _selected;
+  bool _photos = false;
+  bool _replacing = false;
 
-  void _move(int dir) {
-    final moved = ref.read(jobProvider.notifier).moveItem(_selected!, dir);
-    if (!moved) AppSnackbar.warning("It can't move that way");
+  JobController get _job => ref.read(jobProvider.notifier);
+
+  void _swap(int dir) {
+    final moved = _job.moveItem(_selected!, dir);
+    if (!moved) AppSnackbar.warning("It can't swap that way");
+  }
+
+  /// One step is 1" in ft/in, 10 mm in metric.
+  void _nudge(LayoutItem item, int dir) {
+    final step = Units.current == UnitSystem.imperial ? 25.4 : 10.0;
+    _job.placeItem(_selected!, offsetMm: (item.offsetMm + dir * step).round());
+  }
+
+  Future<void> _replace(LayoutItem item) async {
+    final category = switch (item.tier) {
+      LayoutTier.base => ProductCategory.base,
+      LayoutTier.wall => ProductCategory.wall,
+      LayoutTier.tall => ProductCategory.tall,
+    };
+    final picked = await ProductPickerSheet.show(
+      context,
+      category: category,
+      currentId: item.productId,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _replacing = true);
+    final ok = await _job.replaceItem(_selected!, picked.id);
+    if (!mounted) return;
+    setState(() => _replacing = false);
+    if (ok) AppSnackbar.success('Replaced with ${picked.sku}');
   }
 
   @override
@@ -754,9 +857,19 @@ class _DesignStepState extends ConsumerState<DesignStep> {
     if (room == null || layout == null) {
       return const _StepPlaceholder('Generate the layout in the previous step');
     }
+    final looks = cabinetLooks(ref, layout, photos: _photos);
+    _job.looks = cabinetLooks(ref, layout, photos: false, watch: false);
+    final invalid = layout.invalidItems(room);
+    final problems = layout.problems(room);
     final selected = _selected != null && _selected! < layout.items.length
         ? layout.items[_selected!]
         : null;
+    final selectedWall = selected == null
+        ? null
+        : room.walls.firstWhere(
+            (w) => w.id == selected.wallId,
+            orElse: () => room.walls.first,
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -765,8 +878,14 @@ class _DesignStepState extends ConsumerState<DesignStep> {
         Text('Layout A — Recommended', style: AppTextStyles.listTitle),
         Gap(h: 4),
         Text(
-          'Tap a cabinet to move it along its wall.',
+          'Tap a cabinet to select it. Drag it along the wall, move it to '
+          'another wall, or replace it with another product.',
           style: AppTextStyles.bodySmall,
+        ),
+        Gap(h: 12),
+        _ViewToggle(
+          photos: _photos,
+          onChanged: (v) => setState(() => _photos = v),
         ),
         for (var w = 0; w < room.walls.length; w++) ...[
           Gap(h: 12),
@@ -774,38 +893,131 @@ class _DesignStepState extends ConsumerState<DesignStep> {
             room: room,
             layout: layout,
             wallIndex: w,
+            looks: looks,
+            photos: _photos,
             selected: _selected,
+            invalid: invalid,
             onTapItem: (n) => setState(() => _selected = n),
+            onDragItem: (n, mm) => _job.placeItem(n, offsetMm: mm),
           ),
         ],
-        if (selected != null) ...[
+        if (problems.isNotEmpty) ...[
           Gap(h: 12),
           Container(
+            key: const ValueKey('design-problems'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.error.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+            ),
+            child: Text(
+              'Move the cabinets marked in red:\n• ${problems.join('\n• ')}',
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+            ),
+          ),
+        ],
+        if (selected != null && selectedWall != null) ...[
+          Gap(h: 12),
+          Container(
+            key: const ValueKey('design-selected'),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.surfaceCream,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: AppColors.border),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                IconButton(
-                  tooltip: 'Move left',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => _move(-1),
+                Text(
+                  selected.name ?? selected.sku,
+                  style: AppTextStyles.inputLabel,
                 ),
-                Expanded(
-                  child: Text(
-                    '${selected.name ?? selected.sku}\n'
-                    '${selected.sku} · ${selected.widthMm} mm',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.bodySmall,
-                  ),
+                Text(
+                  '${selected.sku} · '
+                  '${Units.sizes(selected.widthMm, selected.heightMm, selected.depthMm)}'
+                  '${(looks[selected.productId]?.finish ?? '').isEmpty ? '' : ' · ${looks[selected.productId]!.finish}'}',
+                  style: AppTextStyles.bodySmall,
                 ),
-                IconButton(
-                  tooltip: 'Move right',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => _move(1),
+                Gap(h: 10),
+                Text('Wall', style: AppTextStyles.bodySmall),
+                Gap(h: 4),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (var w = 0; w < room.walls.length; w++)
+                      ChoiceChip(
+                        label: Text(wallName(w)),
+                        selected: room.walls[w].id == selected.wallId,
+                        onSelected: (_) {
+                          if (room.walls[w].id == selected.wallId) return;
+                          if (!_job.moveToWall(_selected!, room.walls[w].id)) {
+                            AppSnackbar.warning(
+                              "${selected.sku} doesn't fit on ${wallName(w)}",
+                            );
+                          }
+                        },
+                      ),
+                  ],
+                ),
+                Gap(h: 8),
+                Text(
+                  'From the left: ${Units.length(selected.offsetMm)}',
+                  style: AppTextStyles.bodySmall,
+                ),
+                Slider(
+                  key: const ValueKey('design-position'),
+                  min: 0,
+                  max: max(
+                    1,
+                    selectedWall.lengthMm - selected.widthMm,
+                  ).toDouble(),
+                  value: selected.offsetMm
+                      .clamp(
+                        0,
+                        max(1, selectedWall.lengthMm - selected.widthMm),
+                      )
+                      .toDouble(),
+                  activeColor: AppColors.primary,
+                  onChanged: (v) =>
+                      _job.placeItem(_selected!, offsetMm: v.round()),
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Nudge left',
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () => _nudge(selected, -1),
+                    ),
+                    IconButton(
+                      tooltip: 'Nudge right',
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: () => _nudge(selected, 1),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => _swap(-1),
+                      child: const Text('Swap ◀'),
+                    ),
+                    TextButton(
+                      onPressed: () => _swap(1),
+                      child: const Text('Swap ▶'),
+                    ),
+                  ],
+                ),
+                Gap(h: 4),
+                OutlinedButton.icon(
+                  key: const ValueKey('design-replace'),
+                  onPressed: _replacing ? null : () => _replace(selected),
+                  icon: _replacing
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.swap_horiz),
+                  label: const Text('Replace cabinet'),
                 ),
               ],
             ),
@@ -814,6 +1026,70 @@ class _DesignStepState extends ConsumerState<DesignStep> {
       ],
     );
   }
+}
+
+/// "Style | Photos": finish-coloured drawing or the product photos.
+class _ViewToggle extends StatelessWidget {
+  const _ViewToggle({required this.photos, required this.onChanged});
+
+  final bool photos;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(
+            value: false,
+            icon: Icon(Icons.palette_outlined, size: 18),
+            label: Text('Colors & style'),
+          ),
+          ButtonSegment(
+            value: true,
+            icon: Icon(Icons.photo_outlined, size: 18),
+            label: Text('Photos'),
+          ),
+        ],
+        selected: {photos},
+        onSelectionChanged: (s) => onChanged(s.single),
+      ),
+    );
+  }
+}
+
+/// Look of every cabinet in [layout], from the job's products and the
+/// catalog. With [photos], product photos load and fill in as they arrive.
+Map<String, CabinetLook> cabinetLooks(
+  WidgetRef ref,
+  JobLayout layout, {
+  required bool photos,
+  bool watch = true,
+}) {
+  final catalogs = watch
+      ? ref.watch(catalogProvider.select((s) => s.catalogs)) ?? const []
+      : ref.read(catalogProvider).catalogs ?? const [];
+  final added = watch
+      ? ref.watch(jobProvider.select((s) => s.singleJob?.selectedProducts)) ??
+            const []
+      : ref.read(jobProvider).singleJob?.selectedProducts ?? const [];
+  final byId = <String, CatalogModel>{
+    for (final a in added) a.productId.id: a.productId,
+    for (final p in catalogs) p.id: p,
+  };
+  final ids = {for (final i in layout.items) i.productId};
+  return {
+    for (final id in ids)
+      if (byId[id] case final p?)
+        id: CabinetLook.of(
+          p,
+          photo: photos && p.imageUrl != null
+              ? ref.watch(productPhotoProvider(p.imageUrl!)).value
+              : null,
+        ),
+  };
 }
 
 class EstimateStep extends ConsumerStatefulWidget {

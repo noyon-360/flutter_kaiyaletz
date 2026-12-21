@@ -1,30 +1,48 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:io';
+import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_kaiyaletz/features/job/models/cabinet_look.dart';
+import 'package:flutter_kaiyaletz/features/job/widgets/elevation_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:flutter_kaiyaletz/main.dart';
+import 'support/fixtures.dart';
 
+/// Renders the client's room to a PNG and checks the cabinets are really
+/// drawn with their finish colours (the old bug drew them ~30 mm wide).
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('elevation PNG shows cabinets in their colours', (tester) async {
+    final layout = sampleLayout();
+    final looks = {
+      for (final p in [b36, db24, sb36, w3042, wmc, oc]) p.id: CabinetLook.of(p),
+    };
+    final png = await tester.runAsync(
+      () => renderElevationPng(room, layout, looks: looks),
+    );
+    expect(png, isNotNull);
+    expect(png!.length, greaterThan(5000));
+    Directory('build/proof').createSync(recursive: true);
+    File('build/proof/elevation.png').writeAsBytesSync(png);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final image = (await tester.runAsync(() async {
+      final codec = await ui.instantiateImageCodec(png);
+      return (await codec.getNextFrame()).image;
+    }))!;
+    final bytes = (await tester.runAsync(
+      () => image.toByteData(format: ui.ImageByteFormat.rawRgba),
+    ))!;
+    bool has(int argb) {
+      final r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+      for (var i = 0; i < bytes.lengthInBytes; i += 4) {
+        if ((bytes.getUint8(i) - r).abs() < 6 &&
+            (bytes.getUint8(i + 1) - g).abs() < 6 &&
+            (bytes.getUint8(i + 2) - b).abs() < 6) {
+          return true;
+        }
+      }
+      return false;
+    }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(has(finishColor('Navy Blue').toARGB32()), isTrue, reason: 'sink base navy');
+    expect(has(finishColor('Natural Oak').toARGB32()), isTrue, reason: 'oven oak');
   });
 }

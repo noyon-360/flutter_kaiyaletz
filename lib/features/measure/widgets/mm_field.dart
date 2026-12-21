@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/common/widgets/app_text_field.dart';
+import '../../../core/utils/units.dart';
 
-/// Whole-millimetre input. Reports only parsable values, and follows
+/// Length input in the app's [Units]: feet + inches boxes, or millimetres.
+/// The value is always mm. Reports only parsable values, and follows
 /// [value] when it changes from outside (e.g. a new scan or shape).
-class MmField extends StatefulWidget {
+class MmField extends StatelessWidget {
   const MmField({
     super.key,
     required this.label,
@@ -18,44 +20,18 @@ class MmField extends StatefulWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  State<MmField> createState() => _MmFieldState();
+  Widget build(BuildContext context) => LengthField(
+    label: label,
+    value: value,
+    onChanged: (mm) {
+      if (mm != null) onChanged(mm);
+    },
+  );
 }
 
-class _MmFieldState extends State<MmField> {
-  late final _controller = TextEditingController(text: '${widget.value}');
-
-  @override
-  void didUpdateWidget(MmField old) {
-    super.didUpdateWidget(old);
-    if (int.tryParse(_controller.text) != widget.value) {
-      _controller.text = '${widget.value}';
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppTextField(
-      label: widget.label,
-      controller: _controller,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      onChanged: (text) {
-        final mm = int.tryParse(text);
-        if (mm != null) widget.onChanged(mm);
-      },
-    );
-  }
-}
-
-/// Whole-millimetre input that may be left empty (reported as null), for
-/// values that fall back to something else, named in [hint].
-class OptionalMmField extends StatefulWidget {
+/// [MmField] that may be left empty (reported as null), for values that
+/// fall back to something else, named in [hint].
+class OptionalMmField extends StatelessWidget {
   const OptionalMmField({
     super.key,
     required this.label,
@@ -70,41 +46,143 @@ class OptionalMmField extends StatefulWidget {
   final ValueChanged<int?> onChanged;
 
   @override
-  State<OptionalMmField> createState() => _OptionalMmFieldState();
+  Widget build(BuildContext context) => LengthField(
+    label: label,
+    value: value,
+    hint: hint,
+    optional: true,
+    onChanged: onChanged,
+  );
 }
 
-class _OptionalMmFieldState extends State<OptionalMmField> {
-  late final _controller = TextEditingController(text: _text(widget.value));
+class LengthField extends StatefulWidget {
+  const LengthField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.hint,
+    this.optional = false,
+  });
 
-  static String _text(int? mm) => mm == null ? '' : '$mm';
+  final String label;
+  final int? value;
+  final String? hint;
+  final bool optional;
+  final ValueChanged<int?> onChanged;
 
   @override
-  void didUpdateWidget(OptionalMmField old) {
-    super.didUpdateWidget(old);
-    if (int.tryParse(_controller.text) != widget.value) {
-      _controller.text = _text(widget.value);
+  State<LengthField> createState() => _LengthFieldState();
+}
+
+class _LengthFieldState extends State<LengthField> {
+  final _feet = TextEditingController();
+  final _inches = TextEditingController();
+  final _mm = TextEditingController();
+  late UnitSystem _shown;
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = Units.current;
+    _fill(widget.value);
+  }
+
+  void _fill(int? mm) {
+    if (mm == null) {
+      _feet.text = '';
+      _inches.text = '';
+      _mm.text = '';
+      return;
     }
+    final (ft, inch) = Units.toFeetInches(mm);
+    _feet.text = '$ft';
+    _inches.text = Units.trim(inch);
+    _mm.text = '$mm';
+  }
+
+  /// mm for what is typed now; null when empty or unreadable.
+  int? get _typed {
+    if (Units.current == UnitSystem.metric) return int.tryParse(_mm.text);
+    if (_feet.text.isEmpty && _inches.text.isEmpty) return null;
+    final ft = int.tryParse(_feet.text.isEmpty ? '0' : _feet.text);
+    final inch = double.tryParse(_inches.text.isEmpty ? '0' : _inches.text);
+    if (ft == null || inch == null) return null;
+    return Units.fromFeetInches(ft, inch);
+  }
+
+  bool get _isEmpty => Units.current == UnitSystem.metric
+      ? _mm.text.isEmpty
+      : _feet.text.isEmpty && _inches.text.isEmpty;
+
+  @override
+  void didUpdateWidget(LengthField old) {
+    super.didUpdateWidget(old);
+    final typed = _typed;
+    // 1/8" rounding is up to 1.6 mm, so small differences are our own echo.
+    final differs = widget.value == null
+        ? !_isEmpty
+        : typed == null || (typed - widget.value!).abs() > 2;
+    if (_shown != Units.current || differs) {
+      _shown = Units.current;
+      _fill(widget.value);
+    }
+  }
+
+  void _report() {
+    if (widget.optional && _isEmpty) return widget.onChanged(null);
+    final mm = _typed;
+    if (mm != null) widget.onChanged(mm);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _feet.dispose();
+    _inches.dispose();
+    _mm.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppTextField(
-      label: widget.label,
-      hint: widget.hint,
-      controller: _controller,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      onChanged: (text) {
-        if (text.isEmpty) return widget.onChanged(null);
-        final mm = int.tryParse(text);
-        if (mm != null) widget.onChanged(mm);
-      },
+    if (Units.current == UnitSystem.metric) {
+      return AppTextField(
+        label: '${widget.label} (mm)',
+        hint: widget.hint,
+        controller: _mm,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onChanged: (_) => _report(),
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: AppTextField(
+            label: '${widget.label} (ft)',
+            hint: widget.hint,
+            controller: _feet,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: (_) => _report(),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: AppTextField(
+            label: 'in',
+            controller: _inches,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                RegExp(r'^\d{0,3}(\.\d{0,3})?'),
+              ),
+            ],
+            onChanged: (_) => _report(),
+          ),
+        ),
+      ],
     );
   }
 }
