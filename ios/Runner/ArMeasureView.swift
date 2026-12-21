@@ -32,6 +32,7 @@ final class ArMeasureView: NSObject, FlutterPlatformView, ARSCNViewDelegate, Flu
   private var lineNodes: [SCNNode] = []  // lineNodes[i] joins point i and i+1
   private var currentHit: SIMD3<Float>?
   private var lastEmit: TimeInterval = 0
+  private var pendingMessage: String?
 
   init(frame: CGRect, viewId: Int64, messenger: FlutterBinaryMessenger) {
     commands = FlutterMethodChannel(
@@ -56,7 +57,8 @@ final class ArMeasureView: NSObject, FlutterPlatformView, ARSCNViewDelegate, Flu
     events.setStreamHandler(self)
 
     guard ARWorldTrackingConfiguration.isSupported else {
-      emit(message: "AR is not supported on this device.")
+      pendingMessage = "AR is not supported on this device."
+      emit(message: pendingMessage)
       return
     }
     let config = ARWorldTrackingConfiguration()
@@ -142,6 +144,21 @@ final class ArMeasureView: NSObject, FlutterPlatformView, ARSCNViewDelegate, Flu
     }
   }
 
+  // MARK: - ARSessionObserver
+
+  func session(_ session: ARSession, didFailWithError error: Error) {
+    let message: String
+    if let arError = error as? ARError, arError.code == .cameraUnauthorized {
+      message = "Camera access is denied. Enable it in Settings to measure."
+    } else {
+      message = "AR session failed: \(error.localizedDescription)"
+    }
+    DispatchQueue.main.async { [weak self] in
+      self?.pendingMessage = message
+      self?.emit(message: message)
+    }
+  }
+
   // MARK: - Stream to Dart
 
   private func emit(message: String? = nil) {
@@ -163,6 +180,9 @@ final class ArMeasureView: NSObject, FlutterPlatformView, ARSCNViewDelegate, Flu
     -> FlutterError?
   {
     sink = events
+    if let message = pendingMessage {
+      emit(message: message)
+    }
     return nil
   }
 

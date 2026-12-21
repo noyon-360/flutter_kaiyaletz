@@ -24,10 +24,14 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>SnapNDesign needs access to your camera to take a profile picture and to measure rooms.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SnapNDesign needs permission to save proposal images to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>SnapNDesign needs access to your photo library to set your profile picture.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -86,6 +86,7 @@ final class RoomScanView: NSObject, FlutterPlatformView, FlutterStreamHandler,
   private var instruction = "normal"
   private var lastEmit: TimeInterval = 0
   private var pendingFinish: FlutterResult?
+  private var pendingError: String?
   private var running = false
 
   init(frame: CGRect, viewId: Int64, messenger: FlutterBinaryMessenger) {
@@ -191,6 +192,7 @@ final class RoomScanView: NSObject, FlutterPlatformView, FlutterStreamHandler,
         if let finish = finish {
           finish(FlutterError(code: "scanFailed", message: message, details: nil))
         } else {
+          self.pendingError = message
           self.emit(["message": message])
         }
         return
@@ -434,6 +436,9 @@ final class RoomScanView: NSObject, FlutterPlatformView, FlutterStreamHandler,
     -> FlutterError?
   {
     sink = events
+    if let message = pendingError {
+      emit(["message": message])
+    }
     return nil
   }
 

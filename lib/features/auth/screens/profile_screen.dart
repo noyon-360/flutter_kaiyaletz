@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -12,6 +13,7 @@ import '../../../core/common/widgets/app_text_field.dart';
 import '../../../core/constants/assets_const.dart' hide Icons;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/gap.dart';
 import '../../profile/controller/profile_controller.dart';
 import '../controller/auth_controller.dart';
@@ -98,14 +100,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     if (source == null) return;
 
-    final picked = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 800,
-      imageQuality: 85,
-    );
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 800,
+        imageQuality: 85,
+      );
 
-    if (picked != null) {
-      avatar.value = File(picked.path);
+      if (picked != null) {
+        avatar.value = File(picked.path);
+      }
+    } on PlatformException catch (e) {
+      AppSnackbar.error(
+        e.message ?? 'Could not access ${source == ImageSource.camera ? 'camera' : 'photo library'}',
+      );
     }
   }
 
