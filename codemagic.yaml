@@ -12,9 +12,8 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.snapn.design
+      groups:
+        - signing
     triggering:
       events: []
     scripts:
@@ -23,7 +22,11 @@ workflows:
       - name: Tests
         script: flutter test
       - name: Use signing profiles
-        script: xcode-project use-profiles
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files com.snapn.design --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Build ipa (build number = latest TestFlight + 1)
         script: |
           APP_ID=$(app-store-connect apps list --bundle-id-identifier com.snapn.design --strict-match-identifier --json | jq -r '.[0].id')
