@@ -1,0 +1,40 @@
+# Codemagic: build the iOS app and send it to TestFlight.
+# Needs a Codemagic App Store Connect integration named "snap_api"
+# (Team settings -> Integrations -> Developer Portal), made from the
+# App Store Connect API key (Issuer ID, Key ID, .p8 file).
+workflows:
+  ios-testflight:
+    name: iOS to TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: snap_api
+    environment:
+      flutter: stable
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.snapn.design
+    triggering:
+      events: []
+    scripts:
+      - name: Get packages
+        script: flutter pub get
+      - name: Tests
+        script: flutter test
+      - name: Use signing profiles
+        script: xcode-project use-profiles
+      - name: Build ipa (build number = latest TestFlight + 1)
+        script: |
+          APP_ID=$(app-store-connect apps list --bundle-id-identifier com.snapn.design --strict-match-identifier --json | jq -r '.[0].id')
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_ID" || echo 0)
+          flutter build ipa --release \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
